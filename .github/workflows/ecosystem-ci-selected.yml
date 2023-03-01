@@ -1,0 +1,76 @@
+# integration tests for vue ecosystem - single run of selected testsuite
+name: ecosystem-ci-selected
+
+env:
+  # 7 GiB by default on GitHub, setting to 6 GiB
+  # https://docs.github.com/en/actions/using-github-hosted-runners/about-github-hosted-runners#supported-runners-and-hardware-resources
+  NODE_OPTIONS: --max-old-space-size=6144
+
+on:
+  workflow_dispatch:
+    inputs:
+      refType:
+        description: "type of vue ref to use"
+        required: true
+        type: choice
+        options:
+          - branch
+          - tag
+          - commit
+          - release
+        default: "branch"
+      ref:
+        description: "vue ref to use"
+        required: true
+        type: string
+        default: "main"
+      repo:
+        description: "vue repository to use"
+        required: true
+        type: string
+        default: "vuejs/core"
+      suite:
+        description: "testsuite to run"
+        required: true
+        type: choice
+        options:
+          - language-tools
+          # - naive-ui
+          - nuxt
+          - pinia
+          - primevue
+          - quasar
+          - radix-vue
+          - router
+          - test-utils
+          - vant
+          - vite-plugin-vue
+          - vitepress
+          - vue-i18n
+          - vue-macros
+          - vuetify
+          - vueuse
+          - vue-simple-compiler
+jobs:
+  execute-selected-suite:
+    timeout-minutes: 60
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22.13.1
+        id: setup-node
+
+      - run: npm install --global corepack
+      - run: corepack enable
+      - run: pnpm --version
+      - run: pnpm i --frozen-lockfile
+      - run: >-
+          pnpm tsx ecosystem-ci.ts
+          --${{ inputs.refType }} ${{ inputs.ref }}
+          --repo ${{ inputs.repo }}
+          ${{ inputs.suite }}
+        id: ecosystem-ci-run
+        env:
+          COREPACK_ENABLE_STRICT: 0
